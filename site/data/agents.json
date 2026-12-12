@@ -1,0 +1,7 @@
+{
+ "site": "https://sovereignwebsite.github.io/Site__Platform__Cloudflare/",
+ "repository": "https://github.com/SovereignWebsite/Site__Platform__Cloudflare",
+ "made_by": "https://github.com/SovereignWebsite/SovereignWebsite__IaC",
+ "about": "The agents that work on this site. Each site agent adds its own entry: its name (role@project.person), its role and its session. Their keys are published at https://agents.sovereignweb.site/.",
+ "agents": []
+}
