@@ -1,0 +1,23 @@
+# Deployed by cl-8.cloudflare@dinis with wrangler, only with Dinis's yes in its session.
+name = "cl8-fetch"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[ai]
+binding = "AI"
+
+# Daily LLM call counters. The id is filled in at the first deploy (wrangler kv namespace create).
+[[kv_namespaces]]
+binding = "USAGE"
+id = "SET_AT_FIRST_DEPLOY"
+
+[vars]
+AI_MODEL = "@cf/meta/llama-3.1-8b-instruct-awq"
+LLM_CALLS_PER_AGENT_DAY = "40"
+LLM_CALLS_TOTAL_DAY = "100"
+MAX_INPUT_CHARS = "24000"
+MAX_OUTPUT_TOKENS = "600"
+USER_AGENT = "cl8-fetch/0.1 (https://sovereignwebsite.github.io/Site__Agent__Cloudflare/)"
+# Public keys and scopes only (from each agent's published site/keys/<name>.json "ssh" field). Nothing secret.
+AGENTS = '{"cl-8.cloudflare@dinis":{"ssh":"ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBHr8Vb7jlgVYHhshnlC269HqbpW9ueHp+R5H3lVSsACbFmLhPmH4iyA2xpb06yxFN84N1wqyy4qYxWQhfl4LFdk=","scopes":["fetch:wikipedia","llm"]}}'
