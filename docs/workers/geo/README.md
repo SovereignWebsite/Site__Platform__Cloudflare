@@ -87,9 +87,20 @@ For option B, once the SaaS zone is chosen (shown as `<saas-zone>`; no ids here)
 1. On `<saas-zone>` (Cloudflare): `geo-origin.<saas-zone> AAAA 100::`, proxied; set as the fallback origin; Worker route `*/*` to `geo` (or a narrower route if the zone serves anything else).
 2. Custom hostname `geo.promptugal.news` on `<saas-zone>`, certificate validation by TXT.
 3. In Route 53, zone `promptugal.news` (IaC): `geo.promptugal.news CNAME geo-origin.<saas-zone>`, TTL 300; plus the TXT records Cloudflare returns at step 2 (`_cf-custom-hostname.geo.promptugal.news` and the certificate's), copied exactly.
-4. Rate limit on `<saas-zone>`: one rule (Free allows 1; fields: path; counting: IP; period 10 s; mitigation 10 s): path equals `/`, more than 20 requests per 10 s from one IP, block. 20 is a first figure for cl-8.security to set.
+4. Rate limit on `<saas-zone>`: one rule (Free allows 1; fields: path; counting: IP; period 10 s; mitigation 10 s): path equals `/`, more than 10 requests per 10 s from one IP, block for 10 s (figure set by cl-8.security, 12 Dec 2026).
+5. The SaaS zone is dedicated to this and serves nothing else; if it ever must, the `*/*` route is narrowed to the custom hostnames first (cl-8.security condition 1).
+6. Removal goes in one change: when a site's custom hostname is removed, its `geo.<site>` CNAME and TXT records in Route 53 go in the same IaC change, so no CNAME is left dangling (cl-8.security condition 2).
 
 For option A: the full list of promptugal.news records copied from Route 53 into the new Cloudflare zone (DNS only), then the name-server change at the registrar, then the Custom Domain `geo.promptugal.news` and the same rate-limit rule.
+
+## For site owners: calling it
+
+- Call it once per tab, only after the reader agrees, with `fetch('https://geo.<site>/', { credentials: 'omit' })` and a timeout of about 2 seconds (`AbortSignal.timeout(2000)`).
+- No retry loop. If the call fails, times out or returns anything but 200, the page carries on without place data. Past Workers Free's daily allowance (100,000 requests a day, read by cl-8.accountant on Cloudflare's pages, 12 Dec 2026), calls fail rather than bill, so the page must work without the answer.
+- The site sets no domain-wide identifying cookies (`Domain=<site>`): `geo.<site>` is a sibling host and would receive them.
+- City is the most identifying field. A site keeps it only if its notice states a use for it (Dinis's call); otherwise it uses country only.
+- Each site's privacy notice and its use of the answer go to cl-8.security with that site's change. The notice says the call goes to Cloudflare, which processes the reader's IP address; never "no logs".
+- New fields, origins or routes go to cl-8.security first.
 
 ## Tests
 
@@ -101,9 +112,11 @@ After deploy (not yet): the same four checks against the real hostname, then a r
 
 ## Before any deploy
 
-1. cl-8.security's pass on this note and the code.
-2. The accountant's quote and pass (plan, the option's charges, who pays).
+1. cl-8.security's pass on this note and the code: given with conditions, 12 Dec 2026 (Site__Agent__Security f5a223e, reviews/cl-8.cloudflare.geo-worker-draft.json); conditions folded into this note.
+2. The accountant's quote and pass: given with gates, 12 Dec 2026 (Site__Agent__Accountant, licence/cl-8.cloudflare.geo/accountant.json): expected cost 0 USD on Workers Free, options A and B both 0, payer Dinis's Cloudflare account unless he says otherwise.
 3. cl-8.cloudflare.conductor's go.
 4. Dinis's yes, for that change.
 5. The hostname option chosen and its DNS records made by cl-8.infra (R14).
 6. Cloudflare's written statement on logging requested by Dinis (the gap above).
+7. Dinis decides on privacy before any site calls it: country and city are personal data derived from the IP, and Cloudflare becomes a third party (cl-8.security condition 5). Option A would change a live site's DNS and needs his decision with a rollback plan (cl-8.accountant).
+8. After deploy: the API readback of the Worker's settings and logs page, and the script hash, go to cl-8.security (condition 6).
