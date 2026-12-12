@@ -20,6 +20,10 @@ const r=await fetch('/act',{method:'POST',headers:{'content-type':'application/j
 out.textContent=JSON.stringify(await r.json(),null,1);}));`;
 
 export async function identify(req, env, ctx, deps = {}) {
+  // Fail closed when the door is not configured: an unset ACCESS_AUD would let a token with no aud through.
+  if (!/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(env.TEAM_DOMAIN || '')) return { ok: false, why: 'door not configured' };
+  if (typeof env.ACCESS_AUD !== 'string' || env.ACCESS_AUD.length < 8) return { ok: false, why: 'door not configured' };
+  if (typeof env.PEOPLE !== 'string' || !env.PEOPLE.trim()) return { ok: false, why: 'door not configured' };
   const token = req.headers.get('cf-access-jwt-assertion');
   if (!token) return { ok: false, why: 'no Access token' };
   const v = await verifyAccessJwt(token, { teamDomain: env.TEAM_DOMAIN, aud: env.ACCESS_AUD, fetcher: deps.fetch || fetch });
@@ -30,7 +34,9 @@ export async function identify(req, env, ctx, deps = {}) {
   const email = String(v.claims.email).toLowerCase();
   if (!identity || String(identity.email || '').toLowerCase() !== email) return { ok: false, why: 'Access identity and token disagree' };
   let people;
-  try { people = JSON.parse(env.PEOPLE || '{}'); } catch { return { ok: false, why: 'door not configured' }; }
+  try { people = JSON.parse(env.PEOPLE); } catch { return { ok: false, why: 'door not configured' }; }
+  if (!people || typeof people !== 'object' || Array.isArray(people) || !Object.keys(people).length) return { ok: false, why: 'door not configured' };
+  people = Object.fromEntries(Object.entries(people).map(([k, v]) => [String(k).trim().toLowerCase(), v]));
   const handle = Object.hasOwn(people, email) ? people[email] : null;
   if (typeof handle !== 'string') return { ok: false, why: 'not on the allowlist' };
   return { ok: true, handle };

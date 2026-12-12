@@ -24,6 +24,7 @@ async function certs(teamDomain, fetcher, force) {
 // Returns { ok: true, claims } or { ok: false, why }.
 export async function verifyAccessJwt(token, { teamDomain, aud, fetcher = fetch, now = Date.now() / 1000 }) {
   try {
+    if (typeof teamDomain !== 'string' || !teamDomain || typeof aud !== 'string' || !aud) return { ok: false, why: 'not configured' };
     if (typeof token !== 'string' || token.length > 8192) return { ok: false, why: 'no token' };
     const parts = token.split('.');
     if (parts.length !== 3) return { ok: false, why: 'malformed' };

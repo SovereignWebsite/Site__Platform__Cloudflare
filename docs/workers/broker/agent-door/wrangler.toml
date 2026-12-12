@@ -9,6 +9,11 @@ preview_urls = false
 
 [observability]
 enabled = true
+# No invocation logs: they record the request, whose headers carry bearer credentials (the Access token, agents'
+# signatures). Only the Worker's own log lines are kept (cl-8.security code review 6707e5c, item 1).
+[observability.logs]
+enabled = true
+invocation_logs = false
 
 [[services]]
 binding = "CORE"

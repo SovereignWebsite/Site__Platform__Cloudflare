@@ -115,7 +115,7 @@ const enrolledOnly = await agentDoor.fetch(req('a', B), { CORE: { call: async ()
 check('agent door: only agents.json keys count (test key not enrolled)', enrolledOnly.status === 401);
 
 // ---------- people door ----------
-const TEAM = 'https://team.cloudflareaccess.test', AUD = 'aud-tag-test';
+const TEAM = 'https://team.cloudflareaccess.com', AUD = 'aud-tag-test';
 const kp = await webcrypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
 const jwk = { ...(await webcrypto.subtle.exportKey('jwk', kp.publicKey)), kid: 'k1' };
 let certFetches = 0;
@@ -127,7 +127,11 @@ async function jwt(claims, { alg = 'RS256', kid = 'k1' } = {}) {
   const sig = alg === 'none' ? '' : b64u(await webcrypto.subtle.sign('RSASSA-PKCS1-v1_5', kp.privateKey, Buffer.from(`${head}.${body}`)));
   return `${head}.${body}.${sig}`;
 }
-const penv = { TEAM_DOMAIN: TEAM, ACCESS_AUD: AUD, PEOPLE: JSON.stringify({ 'owner@example.test': 'owner' }), CORE: { call: async (c) => ({ status: 200, body: { forwarded: c } }) } };
+const penv = { TEAM_DOMAIN: TEAM, ACCESS_AUD: AUD, PEOPLE: JSON.stringify({ 'Owner@Example.test': 'owner' }), CORE: { call: async (c) => ({ status: 200, body: { forwarded: c } }) } };
+async function peopleWith(over, token) {
+  const rq = new Request('https://web.test/act', { method: 'POST', body: B, headers: { 'cf-access-jwt-assertion': token, 'x-broker': '1', 'content-type': 'application/json' } });
+  return (await peopleDoor.fetch(rq, { ...penv, ...over }, ctxFor('owner@example.test'), { fetch: certs })).status;
+}
 const ctxFor = (email) => ({ access: { getIdentity: async () => ({ email }) } });
 async function people(token, { ctx = ctxFor('owner@example.test'), path = '/act', headers = { 'x-broker': '1', 'content-type': 'application/json' }, body = B } = {}) {
   const rq = new Request(`https://web.test${path}`, { method: path === '/act' ? 'POST' : 'GET', body: path === '/act' ? body : undefined, headers: { ...(token ? { 'cf-access-jwt-assertion': token } : {}), ...headers } });
@@ -143,7 +147,7 @@ check('people door: page served', s === 200);
 [s] = await people(await jwt({}, { alg: 'none' })); check('people door: alg none refused', s === 403);
 [s] = await people(await jwt({}, { alg: 'HS256' })); check('people door: HS256 refused', s === 403);
 [s] = await people(await jwt({ aud: ['other'] })); check('people door: wrong aud refused', s === 403);
-[s] = await people(await jwt({ iss: 'https://evil.cloudflareaccess.test' })); check('people door: wrong iss refused', s === 403);
+[s] = await people(await jwt({ iss: 'https://evil.cloudflareaccess.com' })); check('people door: wrong iss refused', s === 403);
 [s] = await people(await jwt({ exp: Math.floor(Date.now() / 1000) - 600 })); check('people door: expired refused', s === 403);
 [s] = await people(await jwt({ nbf: Math.floor(Date.now() / 1000) + 600 })); check('people door: not yet valid refused', s === 403);
 const before = certFetches;
@@ -155,6 +159,14 @@ const forged = (await jwt({})).split('.'); forged[1] = b64u(JSON.stringify({ iss
 [s] = await people(forged.join('.')); check('people door: altered claims refused', s === 403);
 [s] = await people(await jwt({}), { headers: { 'content-type': 'application/json' } }); check('people door: no x-broker header refused', s === 400);
 [s] = await people(await jwt({}), { headers: { 'x-broker': '1', 'content-type': 'application/json', origin: 'https://evil.test' } }); check('people door: cross-origin refused', s === 403);
+
+const good = await jwt({});
+check('people door: email allowlist keys matched case-insensitively', (await peopleWith({}, good)) === 200);
+for (const [name, over] of [['TEAM_DOMAIN unset', { TEAM_DOMAIN: undefined }], ['TEAM_DOMAIN empty', { TEAM_DOMAIN: '' }], ['ACCESS_AUD unset', { ACCESS_AUD: undefined }], ['ACCESS_AUD empty', { ACCESS_AUD: '' }], ['PEOPLE unset', { PEOPLE: undefined }], ['PEOPLE empty', { PEOPLE: '' }], ['PEOPLE empty object', { PEOPLE: '{}' }], ['PEOPLE not JSON', { PEOPLE: 'x' }]]) {
+  check(`people door: fails closed with ${name}`, (await peopleWith(over, good)) === 403);
+}
+const noAud = await jwt({ aud: undefined });
+check('people door: token without aud refused', (await peopleWith({}, noAud)) === 403);
 
 // ---------- token-shape grep ----------
 const all = [...logs, ...answers].join('\n');
