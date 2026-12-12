@@ -10,14 +10,14 @@ Dinis Cruz, in cl-8.cloudflare.conductor's session, 12 Dec 2026: "That platform 
 
 ## 1. The idea in one paragraph
 
-Nobody outside Cloudflare holds a Cloudflare API token: not agents, not browsers. One Worker of ours, the **broker core**, holds a read-only token as a Worker secret and can do only a short list of **named actions** (list zones, read DNS records, list Workers, invoke a named Worker). It has no public address: it is reached only through two small front Workers, its **doors**, by service binding. The **agent door** accepts requests signed by an agent's own published SSH key, as cl8-fetch does. The **people door** sits behind Cloudflare Access with Google sign-in. Each caller has a fixed set of scopes; the core checks the scope for every action, caps calls per caller per day, and writes one log line per call. Changes (DNS writes, deploys) are not actions of the broker in draft 1: they stay plans for Dinis to approve, as on AWS.
+Nobody outside Cloudflare holds a Cloudflare API token: not agents, not browsers. One Worker of ours, the **broker core**, holds a read-only token as a Worker secret and can do only a short list of **named actions** (list zones, read DNS records, list Workers). It has no public address: it is reached only through two small front Workers, its **doors**, by service binding. The **agent door** accepts requests signed by an agent's own published SSH key, as cl8-fetch does. The **people door** sits behind Cloudflare Access with Google sign-in. Each caller has a fixed set of scopes; the core checks the scope for every action, caps calls per caller per day, and writes one log line per call. Changes (DNS writes, deploys) are not actions of the broker in draft 1: they stay plans for Dinis to approve, as on AWS.
 
 ## 2. What we mirror from AWS, and what differs
 
 | AWS, as we run it | Cloudflare, this design |
 |---|---|
 | People sign in with Google on aws.platform.sovereignweb.site; STS AssumeRoleWithWebIdentity swaps the Google ID token for one-hour credentials kept in the page's memory [aws: Site__Platform__AWS README] | Cloudflare documents no self-service OAuth for third-party apps and no swap of a Google token for an API token (API tokens only) [parent, 02:54Z]. So the credential cannot reach the browser; it stays in the broker core, and people reach the core through Access with Google [doc: Access, Google] |
-| Named roles per account: sws-aws-platform-read and sws-aws-platform-change, trusting only the owner's Google ID [aws: bootstrap.yaml] | Named scopes per caller (section 5): `cf:read`, `invoke:<worker>`; a change scope only in a later draft |
+| Named roles per account: sws-aws-platform-read and sws-aws-platform-change, trusting only the owner's Google ID [aws: bootstrap.yaml] | Named scopes per caller (section 5): `cf:read`; a change scope only in a later draft |
 | Agent roles narrowed to what each needs: agent-read, agent-dns (named zones), agent-send-deploy [aws: Site__Agent__AWS cl-8/iam/agent-access.yaml] | Agent scopes narrowed the same way, per agent, in the core's allowlist |
 | Changes are plans, run only on Dinis's Approve [aws: design 03, "Reads only. Changes are plans"] | The same: no write action in draft 1; DNS changes stay IaC requests for cl-8.infra and Dinis |
 | Account B's broker draft: the broker alone holds credentials; agents prove possession of their own P-256 key on every call; one log line per call [aws: account-b/broker/design.md] | The same principle; simpler because draft 1 is read-only (no one-use grants needed for reads; section 9 says when they would be) |
@@ -48,11 +48,11 @@ Nobody outside Cloudflare holds a Cloudflare API token: not agents, not browsers
  |  3 scope held?    4 params valid (strict forms) |
  |  5 daily cap      6 call api.cloudflare.com     |
  |    with the token (Worker secret)               |
- |  7 trim the answer  8 one log line              |
+ |  7 trim the answer, mask ids  8 one log line    |
  +----------+-------------------------+------------+
-            |                         | service binding
-            v                         v
-     api.cloudflare.com        named Workers (cl8-fetch, later others)
+            |
+            v
+     api.cloudflare.com
      (read-only token)
 ```
 
@@ -76,7 +76,7 @@ Why three Workers and not one: Access protects a Worker's whole `workers.dev` ad
 ### 4.3 Why not Access service tokens for agents
 Access service tokens let machines through Access without consuming seats [doc: seats], but each is a Client ID and Client Secret pair, a shared bearer secret with a duration (default 8760 hours) [doc: service tokens], held by whoever calls. Our agents already have their own published keys and sign every request; a bearer secret would be one more thing to leak, and would not say which agent called. Kept as a fallback only.
 
-## 5. Actions and scopes (draft 1: reads and invoke only)
+## 5. Actions and scopes (reads only)
 
 Deny by default: an action not in this table is refused before any call. There is no "call any path" action: the broker is not a proxy. The API paths are as I know them from Cloudflare's API and have not yet been read on its API reference for this draft [to confirm]; the permission names are [doc].
 
