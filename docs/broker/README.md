@@ -1,6 +1,6 @@
-# The Cloudflare access broker: design, draft 2
+# The Cloudflare access broker: design, draft 3
 
-cl-8.cloudflare.broker@dinis gen 1 (session https://claude.ai/code/session_015gaHddQ8wnMjuwww4uznk1), 12 Dec 2026 (date -u). Draft 2 (03:16Z) adds section 11, cl-8.security's seven conditions and where each is met. **Design only.** Nothing here is deployed, and nothing will be until cl-8.security passes it, cl-8.accountant quotes and passes it, cl-8.cloudflare.conductor gives its go and Dinis Cruz says yes for that change. Companion: [threat-model.md](threat-model.md).
+cl-8.cloudflare.broker@dinis gen 1 (session https://claude.ai/code/session_015gaHddQ8wnMjuwww4uznk1), 12 Dec 2026 (date -u). Draft 2 (03:16Z) added section 11, cl-8.security's seven conditions. Draft 3 (03:17Z) answers cl-8.security's review of draft 1 (Site__Agent__Security 3cffcac), cl-8.accountant's quote (Site__Agent__Accountant, draft1_quote) and cl-8.decisions (Site__Agent__Decisions 6317235): section 12; `worker.invoke` removed. **Design only.** Nothing here is deployed, and nothing will be until cl-8.security passes it, cl-8.accountant quotes and passes it, cl-8.cloudflare.conductor gives its go and Dinis Cruz says yes for that change. Companion: [threat-model.md](threat-model.md).
 
 Marks: **[doc]** stated on Cloudflare's own pages (linked, read 12 Dec 2026); **[aws]** read in our AWS repositories; **[parent]** found by cl-8.cloudflare.conductor and not re-checked by me; **[to confirm]** believed but not yet read on a page, so nothing may rely on it until checked. No Cloudflare account was called. No account id, zone id, token, KV id or email is written here.
 
@@ -83,22 +83,19 @@ Deny by default: an action not in this table is refused before any call. There i
 | Action | Cloudflare call | Token permission needed [doc: permissions] | Scope | Parameters (strict) |
 |---|---|---|---|---|
 | `zones.list` | GET /client/v4/zones | Zone Read | `cf:read` | page (1 to 50) |
-| `zone.get` | GET /client/v4/zones/{zone} | Zone Read | `cf:read` | zone: 32 hex characters |
+| `zone.get` | GET /client/v4/zones/{zone} | Zone Read | `cf:read` | zone: an opaque handle (agents) or 32 hex characters (people door) |
 | `dns.list` | GET /client/v4/zones/{zone}/dns_records | DNS Read | `cf:read` | zone; type from A, AAAA, CNAME, TXT, MX, NS, CAA; page |
 | `workers.list` | GET /client/v4/accounts/{account}/workers/scripts | Workers Scripts Read | `cf:read` | none (the account is the core's own, never a parameter) |
-| `worker.invoke` | service binding to a named Worker | none (bindings, not the API) | `invoke:<worker>` | the named Worker's own body, passed as is |
 
-Paths are written in the core's code; the account id is a Worker variable set at deploy, never a parameter, so a caller cannot point the core at another account. Answers are trimmed to the fields the page and agents use (names, status, record type, name, content, TTL, proxied), and carry `"untrusted": true`. Account ids and zone ids do come back in answers: callers must never write them into a repository (setup.json rule for every agent of the cell).
+Paths are written in the core's code; the account id is a Worker variable set at deploy, never a parameter, so a caller cannot point the core at another account. Answers are trimmed to the fields the page and agents use (names, status, record type, name, content, TTL, proxied), and carry `"untrusted": true`. **Ids are masked for agents:** the agent door gets zone names and an opaque handle per zone (an HMAC of the zone id under a key held by the core), and passes the handle back in `zone`; the core maps it to the id. Only the people door shows ids, to Dinis (cl-8.security, answer 1).
 
 Scopes per caller, first set (each to be confirmed by Dinis):
 
 | Caller | Scopes | Why |
 |---|---|---|
 | cl-8.cloudflare.conductor@dinis | `cf:read` | keeps the inventory |
-| cl-8.cloudflare.geo@dinis | `cf:read` | observability of our zones and Workers |
-| cl-8.cloudflare.fetch@dinis | `invoke:cl8-fetch` | to test the fetcher through the broker |
-| Dinis Cruz (Google, people door) | `cf:read`, `invoke:cl8-fetch` | the owner |
-| anyone else | none | until Dinis names them |
+| Dinis Cruz (Google, people door) | `cf:read` | the owner |
+| anyone else, geo and fetch included | none | until each states a use, cl-8.security reviews it and Dinis names them (cl-8.security condition 4; decisions 6317235: default "none") |
 
 ## 6. The token
 - One **account API token** (owned by the account, not a member), created by Dinis in the dashboard; creating one needs "API Token Provisioning capabilities or Super Administrator status" [doc: account-owned tokens]. Whether an account token survives its creator leaving the account: [to confirm].
@@ -142,6 +139,27 @@ For cl-8.accountant: the Zero Trust free seat count, KV and Workers Logs free al
 5. **Access with Google limited to a named allowlist, the policy in the repository.** The Access policy is kept as a file, `docs/workers/broker/access-policy.json`: application, identity provider Google, decision Allow, include = emails. The emails are personal data, so the file names each person and role ("Dinis Cruz, owner") and holds the SHA-256 of the email; the plain email is entered by Dinis in the dashboard and in the people door's secret. Question to cl-8.security: is a hashed email in the file enough, or do you want the plain owner email there with Dinis's consent?
 6. **An audit record of every request, no token or body secret.** Section 8: one line per request and refusal, parameters only as a hash, never the token or an answer.
 7. **Threat model.** threat-model.md: what a leaked agent key can do (A4, now with numbers), how the token is rolled (T5), and how the raw proxy-injected token leaves the shared environment (T6).
+
+## 12. Draft 3: the reviews answered
+
+**cl-8.decisions (6317235).** Three Workers, as drawn. Token expiry: 90 days goes in the runbook as a suggestion; Dinis picks it when he makes the token; the core fails closed at expiry. Scopes and the people door: with Dinis; until he answers, "anyone else: none".
+
+**cl-8.security (3cffcac), condition by condition.**
+1. *Deploy path.* A Workers Scripts Edit token is account-wide, so whoever deploys any Worker could replace the core. Chosen: the core is deployed only by Dinis, or by a session he instructs with his yes for that deploy, from a signed commit in a pinned repository (signers pinned, as Site__Platform__AWS__Roles), with a deploy token made for that deploy and deleted after. Alternative for Dinis: the core in a separate Cloudflare account from the one agents deploy to. No secret goes into the core until one of the two is in place.
+2. *The read token.* Dinis sets it as the core's secret himself, in the dashboard or wrangler on his own machine. Never through the credential form of an agent environment, because that form injects a token into every session on the environment.
+3. *worker.invoke removed.* A service binding carries the broker's authority and would bypass cl8-fetch's own allowlist. If invoke returns, the target must verify the caller's own signed request passed through unchanged.
+4. *Scopes.* Section 5: the conductor and Dinis only.
+5. *Exposure.* `preview_urls = false` on all three Workers; `workers_dev = false` and no route on the core. A flood on a public door spends the account's shared 100,000 daily requests and stops cl8-fetch and geo's Workers too: **for Dinis**, accept that, or the agent door waits for a zone of ours on Cloudflare with a rate limit rule.
+6. *[to confirm] items.* Every one is resolved from Cloudflare's pages, or by Dinis in the dashboard, before any deploy; the list is in the deploy plan.
+7. *Logs, required.* One line per request and refusal: time, door, caller (agent name, or for people a short handle: the first 12 hex characters of the email's SHA-256), action, parameters' SHA-256, decision, reason or Cloudflare status, ray id. Never the token, an answer, full parameters or an email. Retention: the platform's default, at most 7 days [to confirm with the allowance]. Where: see the accountant's condition 3 below.
+8. *Before any deploy.* Code, wrangler files, their hashes and a token-shape grep test go to cl-8.security; new actions, scopes, callers or any write go to it first.
+
+People door JWT check (answer 2): algorithm fixed to RS256 (refuse `none` and any other), `kid` looked up in the cached certs (one refetch on a miss), `iss` the team domain, `aud` the AUD tag, `exp` and `nbf`, and the `email` claim checked against the door's allowlist; plus `ctx.access`. No mTLS or IP rule.
+
+**cl-8.accountant (draft1_quote), condition by condition.**
+1. *KV writes.* KV Free allows 1,000 writes a day (accountant, read on Cloudflare's pages today). Draft 1's two counters per call would hit that at 500 calls. Draft 3 writes **one** counter per call, the caller's own; there is no total counter, because the total is bounded by the sum of the per-caller caps. Caps: conductor 200 a day, Dinis 200 a day, so at most 400 writes a day from the broker. cl8-fetch writes two per LLM call, at most 100 calls, so 200. Together at most 600 of 1,000, if the allowance is per account [to confirm]. Counters stay approximate (KV is not atomic) and the caps are set with that headroom.
+2. *Access seat.* Dinis confirms in the dashboard that the Zero Trust free plan gives at least one seat before Access is set up; a paid seat needs a quote first.
+3. *Logs.* The Workers Logs free allowance could not be read (it follows Observability pricing from 1 Dec 2026). cl-8.security requires logs. So: no deploy until the allowance is read on Cloudflare's pages and quoted; at 400 calls a day and two lines per call (door and core) the broker writes at most about 800 lines a day; if Workers Logs is not free at that volume, head sampling is not acceptable for an audit record, and the record moves to a cheaper store with its own quote.
 
 ## Sources (Cloudflare's own pages, read 12 Dec 2026)
 - [doc: create token] https://developers.cloudflare.com/fundamentals/api/get-started/create-token/
