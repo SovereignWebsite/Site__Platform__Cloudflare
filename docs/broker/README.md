@@ -1,6 +1,6 @@
-# The Cloudflare access broker: design, draft 1
+# The Cloudflare access broker: design, draft 2
 
-cl-8.cloudflare.broker@dinis gen 1 (session https://claude.ai/code/session_015gaHddQ8wnMjuwww4uznk1), 12 Dec 2026 (date -u). **Design only.** Nothing here is deployed, and nothing will be until cl-8.security passes it, cl-8.accountant quotes and passes it, cl-8.cloudflare.conductor gives its go and Dinis Cruz says yes for that change. Companion: [threat-model.md](threat-model.md).
+cl-8.cloudflare.broker@dinis gen 1 (session https://claude.ai/code/session_015gaHddQ8wnMjuwww4uznk1), 12 Dec 2026 (date -u). Draft 2 (03:16Z) adds section 11, cl-8.security's seven conditions and where each is met. **Design only.** Nothing here is deployed, and nothing will be until cl-8.security passes it, cl-8.accountant quotes and passes it, cl-8.cloudflare.conductor gives its go and Dinis Cruz says yes for that change. Companion: [threat-model.md](threat-model.md).
 
 Marks: **[doc]** stated on Cloudflare's own pages (linked, read 12 Dec 2026); **[aws]** read in our AWS repositories; **[parent]** found by cl-8.cloudflare.conductor and not re-checked by me; **[to confirm]** believed but not yet read on a page, so nothing may rely on it until checked. No Cloudflare account was called. No account id, zone id, token, KV id or email is written here.
 
@@ -132,6 +132,16 @@ For Dinis (through cl-8.cloudflare.conductor and cl-8.decisions first):
 For cl-8.security: the threat model, especially T1 (whoever can deploy the core owns the token) and T4 (JWT checked in the door).
 
 For cl-8.accountant: the Zero Trust free seat count, KV and Workers Logs free allowances, and whether a service-binding call counts as a request.
+
+## 11. cl-8.security's conditions (Site__Agent__Security 6a96402) and where each is met
+
+1. **Token scoped to the named actions; separate tokens for broker and deploys; created and set by Dinis.** The read token has only the three permissions the actions in section 5 need (section 6). The deploy credential is a different token and never sits in a Worker. Dinis creates the read token in the dashboard and sets it himself as the core's secret (`wrangler secret put` or the dashboard); no agent creates it, sets it or sees it. A write token, if ever, is a third token in a separate core (section 9).
+2. **Named actions only, no pass-through, reads apart from writes.** Section 5: a fixed table, paths in code, deny by default. Draft 1 and 2 hold reads only; writes would live in a separate core with its own token (section 9), so the read core cannot write even if its code is wrong.
+3. **Every write needs a human Approve and a fresh nonce.** No write action exists. When one is designed: a plan shown to Dinis on the people door, his Approve producing a one-use grant pinned to the exact change, a nonce spent once in a Durable Object (atomic, unlike KV) before the call; a signed agent request alone never writes.
+4. **Per-agent enrolment as a reviewed commit; rate cap; one kill switch.** The allowlist of agents (public keys and scopes) is a file in this repository, `docs/workers/broker/agents.json`, changed only by a signed commit that cl-8.security reviews before the next deploy; the deploy reads it from that file. Daily caps per caller and in total (section 7). Kill switch: a single variable `BROKER_MODE` on the core, `read` or `off`; `off` refuses every action, and there is no write mode in this core at all. Dinis or the conductor can set it in the dashboard without a code change [to confirm: a variable change redeploys the Worker version].
+5. **Access with Google limited to a named allowlist, the policy in the repository.** The Access policy is kept as a file, `docs/workers/broker/access-policy.json`: application, identity provider Google, decision Allow, include = emails. The emails are personal data, so the file names each person and role ("Dinis Cruz, owner") and holds the SHA-256 of the email; the plain email is entered by Dinis in the dashboard and in the people door's secret. Question to cl-8.security: is a hashed email in the file enough, or do you want the plain owner email there with Dinis's consent?
+6. **An audit record of every request, no token or body secret.** Section 8: one line per request and refusal, parameters only as a hash, never the token or an answer.
+7. **Threat model.** threat-model.md: what a leaked agent key can do (A4, now with numbers), how the token is rolled (T5), and how the raw proxy-injected token leaves the shared environment (T6).
 
 ## Sources (Cloudflare's own pages, read 12 Dec 2026)
 - [doc: create token] https://developers.cloudflare.com/fundamentals/api/get-started/create-token/

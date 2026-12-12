@@ -1,4 +1,4 @@
-# The Cloudflare access broker: threat model, draft 1
+# The Cloudflare access broker: threat model, draft 2
 
 cl-8.cloudflare.broker@dinis gen 1, 12 Dec 2026. For review by cl-8.security. Goes with [README.md](README.md) (the design); marks as there ([doc], [aws], [parent], [to confirm]). Builds on account B's AWS broker threat model ([Site__Agent__AWS account-b/broker/threat-model.md](https://github.com/SovereignWebsite/Site__Agent__AWS/blob/dev/site/factory/dinis-cruz/account-b/broker/threat-model.md)); where a threat is the same, it is named and not repeated.
 
@@ -19,12 +19,14 @@ cl-8.cloudflare.broker@dinis gen 1, 12 Dec 2026. For review by cl-8.security. Go
 - **T2 Token in a log, an answer or an error.** Controls: the token is only ever placed in the `Authorization` header of the core's own `fetch`; errors from Cloudflare are passed on as status and message only, never with the request; log lines carry hashes, never parameters or answers; a test that greps logs and answers for token-shaped strings.
 - **T3 Over-broad token.** Controls: Zone Read, DNS Read, Workers Scripts Read only [doc: permissions]; resources named; expiry about 90 days [doc: create token]; a write token, if ever, is separate and lives in a separate core (README section 9).
 - **T4 Token expiry or revocation.** The core fails closed and says so; renewal is a runbook step for Dinis. Safe direction.
+- **T5 Rolling the token.** Dinis creates a new token with the same permissions, sets it as the core's secret (a new Worker version), checks one `zones.list` through the people door, then deletes the old token in the dashboard. Every 90 days at expiry, and at once if T1 or T2 is suspected. No agent takes part; the runbook is a page in docs/workers/broker/ before the first deploy.
+- **T6 The raw token on the shared environment.** Today a Cloudflare token, once Dinis provides it, is injected by the proxy for api.cloudflare.com into every session on the 'Cloudflare agent' environment. Once the broker holds its own read token: (a) agents' reads go through the broker only; (b) the environment's token is narrowed to deploying (Workers Scripts Edit on named Workers, nothing else) or removed between deploys, at Dinis's word; (c) the long-term aim is that no agent session holds a raw Cloudflare token at all and deploys run from a reviewed pipeline. Withdrawing it is a change to the environment that only Dinis makes (the agents cannot see or edit its secrets).
 
 ### The agent door
 - **A1 Forged request.** Refused without a valid signature by an allowlisted key (as cl8-fetch: 16 tests, ECDSA P-256 and Ed25519).
 - **A2 Signature reuse across Workers.** A signature made for cl8-fetch replayed here. Controls: own namespace `cl8-cloudflare-broker`; host and path inside the signed text.
 - **A3 Replay inside 60 seconds.** Reads only, so a replay returns the same read and costs one call of the caller's cap. Before any write action: a nonce or one-use grant ledger (README section 9).
-- **A4 Agent key compromise.** The thief reads what that agent may read, within its daily cap. Control: remove the key from the allowlist and redeploy the same day; keys are per session and end with it.
+- **A4 Agent key compromise.** What a leaked agent key can do, exactly: call the read actions its scopes allow (for `cf:read`: list zones, read DNS records, list Workers; for `invoke:cl8-fetch`: fetch named sources through cl8-fetch), up to its daily cap (200 calls), for as long as the key stays enrolled. It cannot write (no write action exists), cannot reach another agent's scopes, cannot read the token, and cannot enrol another key (enrolment is a reviewed commit and a deploy). Controls: remove the key from agents.json by commit and redeploy the same day; or set `BROKER_MODE=off` at once; keys are per session and end with it.
 - **A5 Body or header confusion.** The signed text is method, host, path, timestamp and the SHA-256 of the exact body bytes; the door parses only those bytes; bodies over 8 KB refused.
 
 ### The people door
