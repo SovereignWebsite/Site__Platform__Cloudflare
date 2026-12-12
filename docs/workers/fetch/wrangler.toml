@@ -20,4 +20,4 @@ MAX_INPUT_CHARS = "24000"
 MAX_OUTPUT_TOKENS = "600"
 USER_AGENT = "cl8-fetch/0.1 (https://sovereignwebsite.github.io/Site__Agent__Cloudflare/)"
 # Public keys and scopes only (from each agent's published site/keys/<name>.json "ssh" field). Nothing secret.
-AGENTS = '{"cl-8.cloudflare@dinis":{"ssh":"ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBHr8Vb7jlgVYHhshnlC269HqbpW9ueHp+R5H3lVSsACbFmLhPmH4iyA2xpb06yxFN84N1wqyy4qYxWQhfl4LFdk=","scopes":["fetch:wikipedia","llm"]}}'
+AGENTS = '{"cl-8.cloudflare@dinis":{"ssh":"ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBHr8Vb7jlgVYHhshnlC269HqbpW9ueHp+R5H3lVSsACbFmLhPmH4iyA2xpb06yxFN84N1wqyy4qYxWQhfl4LFdk=","scopes":["fetch:wikipedia","llm"]},"cl-8.cloudflare.fetch@dinis":{"ssh":"ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBNVOEzQhS0WLUd9sasayC40eVJuuMRXW50Z+Zwpkh2mKQ3+qcio1dInxJf1jXzYBvq7v/g2IrSqSBbUY5bfk6gY=","scopes":["fetch:wikipedia","llm"]}}'
