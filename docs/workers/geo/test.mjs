@@ -1,12 +1,12 @@
 // Local tests of worker.js (no Cloudflare): node test.mjs
 import worker, { place, plain } from './worker.js';
-const env = { ALLOWED_ORIGINS: '["https://promptugal.news","https://www.promptugal.news"]' };
+const env = { ALLOWED_ORIGINS: '["https://promptugal.news","https://www.promptugal.news"]', INCLUDE_CITY: '1' };
 const CF = { country: 'PT', city: 'Lisbon', region: 'Lisbon', latitude: '38.7', longitude: '-9.1', postalCode: '1000', asn: 1, timezone: 'Europe/Lisbon' };
-async function call(method = 'GET', { path = '/', origin = 'https://promptugal.news', cf = CF, headers = {} } = {}) {
+async function call(method = 'GET', { path = '/', origin = 'https://promptugal.news', cf = CF, headers = {}, e = env } = {}) {
   const h = { ...headers }; if (origin) h.origin = origin;
   const req = new Request('https://geo.test' + path, { method, headers: h });
   Object.defineProperty(req, 'cf', { value: cf });
-  const r = await worker.fetch(req, env);
+  const r = await worker.fetch(req, e);
   const text = await r.text();
   return { s: r.status, h: r.headers, text, j: text ? JSON.parse(text) : null };
 }
@@ -35,6 +35,10 @@ const cases = [
   ['Tor (T1): empty fields', await call('GET', { cf: { country: 'T1' } }), (r) => r.j.country_code === ''],
   ['no cf at all (local dev)', await call('GET', { cf: null }), (r) => r.s === 200 && r.j.country_code === ''],
   ['city capped at 60 and plain', await call('GET', { cf: { country: 'PT', city: 'A\u0000B‮' + 'c'.repeat(100) } }), (r) => [...r.j.city].length === 60 && r.j.city.startsWith('ABc')],
+  ['INCLUDE_CITY missing: city "" and otherwise identical', await call('GET', { e: { ALLOWED_ORIGINS: env.ALLOWED_ORIGINS } }), (r) => r.s === 200 && r.text === '{"country_code":"PT","country":"Portugal","city":""}'],
+  ['INCLUDE_CITY "0": city ""', await call('GET', { e: { ...env, INCLUDE_CITY: '0' } }), (r) => r.j.city === '' && r.j.country === 'Portugal'],
+  ['INCLUDE_CITY "true": city "" (only exactly "1")', await call('GET', { e: { ...env, INCLUDE_CITY: 'true' } }), (r) => r.j.city === ''],
+  ['INCLUDE_CITY " 1": city ""', await call('GET', { e: { ...env, INCLUDE_CITY: ' 1' } }), (r) => r.j.city === ''],
   ['nothing written to the console', [0], () => logged.length === 0],
 ];
 let fail = 0;

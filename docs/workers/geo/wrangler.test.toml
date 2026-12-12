@@ -1,0 +1,30 @@
+# geo, test configuration (workers.dev on). Not deployed. Deployed only with cl-8.security's pass, the accountant's quote and pass,
+# cl-8.cloudflare.conductor's go and Dinis's yes for that change. No account id, zone id or token in this file.
+name = "geo"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+# TEST ONLY (cl-8.security, 12 Dec 2026): a short test on the account's workers.dev address. No site calls it and the
+# address is never written into a public file. The test ends with `wrangler deploy` using wrangler.toml (workers_dev =
+# false) and a readback showing it off. Everything else is identical to wrangler.toml.
+workers_dev = true
+preview_urls = false
+
+# Logs off. Cloudflare's own pages (README.md, "Cloudflare's own words") say observability is on by default for every
+# new Worker, so it is switched off here explicitly, with sampling at 0 and invocation logs off as well.
+logpush = false
+[observability]
+enabled = false
+head_sampling_rate = 0
+[observability.logs]
+enabled = false
+invocation_logs = false
+
+# Route: written in at deploy, once the hostname option is chosen (README.md, "Hostname options"). Example only:
+# routes = [ { pattern = "geo.promptugal.news", custom_domain = true } ]
+
+[vars]
+# Exact origins, never "*". Others are refused (403).
+ALLOWED_ORIGINS = '["https://promptugal.news","https://www.promptugal.news"]'
+# City only when exactly "1"; off until Dinis states a use (cl-8.security, 12 Dec 2026).
+INCLUDE_CITY = "0"

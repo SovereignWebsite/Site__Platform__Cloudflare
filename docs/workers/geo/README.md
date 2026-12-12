@@ -14,7 +14,7 @@ A browser's `GET https://<hostname>/` from one of our own origins returns:
 
 - `country_code` is `request.cf.country` when it is two capital letters; `XX` (unknown) and `T1` (Tor) become empty, and so do the other two fields.
 - `country` is the English name of that code, from the runtime's own `Intl.DisplayNames` (no lookup table, no outside call).
-- `city` is `request.cf.city` as plain text: control and format characters removed, spaces collapsed, at most 60 characters; empty if none.
+- `city` is `request.cf.city` as plain text: control and format characters removed, spaces collapsed, at most 60 characters; empty if none. **Off by default:** city is returned only when the setting `INCLUDE_CITY` is exactly `"1"`; any other value, or none, gives `""` (cl-8.security, 12 Dec 2026: city is the most identifying field; on only when the site states a use, Dinis's call). The first deploy has it off.
 - Never returned: region, latitude, longitude, postal code, ASN, time zone, the IP, or anything from headers. The optional fields in the brief (time zone, continent, a data-centre flag) are off; they need Dinis's and cl-8.security's word.
 
 The Worker never reads the IP. The only header it reads is `Origin`, to decide CORS, and what it sends back is the matching entry from its own list, never the header's text. It writes nothing to the console, and has no KV, D1, R2, Durable Object, Queue or Analytics Engine binding.
@@ -33,8 +33,9 @@ Allowed origins (`ALLOWED_ORIGINS` in wrangler.toml), exact, never `*`: `https:/
 
 ## Files
 
-- `worker.js`: the Worker, about 70 lines. SHA-256 of this draft: `f8715028241da8155869e9bbe37a1270cb84b0ffe2dc5f4f3e8bcbe81f14c423`. At deploy, the hash of the script Cloudflare holds is read back and recorded here, as "the Worker code as bytes".
-- `wrangler.toml`: logs off, no `workers.dev`, no preview URLs, origins. No account id, zone id or token, ever.
+- `worker.js`: the Worker, about 75 lines. SHA-256 of this draft: `4772db629fe526e8e64a5b4f15be9c19699565c29dd3dca75f57f44c1743adb8`. At deploy, the hash of the script Cloudflare holds is read back and recorded here, as "the Worker code as bytes".
+- `wrangler.toml`: logs off, no `workers.dev`, no preview URLs, origins, `INCLUDE_CITY = "0"`. No account id, zone id or token, ever.
+- `wrangler.test.toml`: identical except `workers_dev = true`, for the short first test only (below).
 - `test.mjs`: local tests, `node test.mjs`.
 
 ## Logs off: what we switch off
@@ -102,11 +103,22 @@ For option A: the full list of promptugal.news records copied from Route 53 into
 - Each site's privacy notice and its use of the answer go to cl-8.security with that site's change. The notice says the call goes to Cloudflare, which processes the reader's IP address; never "no logs".
 - New fields, origins or routes go to cl-8.security first.
 
+## First deploy: a short test on workers.dev
+
+Dinis, 12 Dec 2026, in cl-8.cloudflare.conductor's session: "let's start first with that worker that returns the annonymised data that we want to collect". Plan, with cl-8.security's yes in principle and conditions (12 Dec 2026):
+
+- Deployed with `wrangler.test.toml` to the account's `workers.dev` address, `geo.<account subdomain>.workers.dev`. The account subdomain is never written into a public file; the address is given to no site, page or other agent and linked from nowhere. No site calls it.
+- Fields: `country_code` and `country`; `city` is `""` (`INCLUDE_CITY = "0"`).
+- Checks against the live address: allowed origin gets the JSON, another origin 403, POST 405, `/x` 404; then the API readback of the Worker's settings (observability and logs off, no Logpush, no Tail consumers) and the script hash, sent to cl-8.security.
+- The test window is short. It ends with `wrangler deploy` using `wrangler.toml` (`workers_dev = false`) and a readback showing `workers.dev` off. The hostname (option B) comes later, with cl-8.infra.
+- Token: an account-scoped API token with only **Workers Scripts: Edit** and **Account Settings: Read**, made by Dinis for this deploy with an expiry of hours, entered only on the Cloudflare agent environment (injected by its proxy, never seen, printed, committed or logged), and deleted when the test ends. While it lives, no Worker holding a secret is deployed on the account.
+- Gates: cl-8.security's yes on this diff, the accountant's, the conductor's go and Dinis's yes for this test deploy specifically. Dinis's privacy decision still comes before any site calls the service.
+
 ## Tests
 
-`node test.mjs`, 12 Dec 2026: **23 of 23 pass**. Among them: an allowed origin gets exactly `{"country_code":"PT","country":"Portugal","city":"Lisbon"}`; another origin, a look-alike origin, `http://`, `null` and no origin get 403 with no CORS header; POST, PUT and HEAD get 405; other paths get 404; region, coordinates, postal code, ASN and time zone given in `cf` are not returned; an IP, user agent and referrer sent in headers appear nowhere in the answer; the city is capped at 60 characters with control characters removed; nothing is written to the console.
+`node test.mjs`, 12 Dec 2026: **27 of 27 pass** (the four added: city is `""` when `INCLUDE_CITY` is missing, `"0"`, `"true"` or `" 1"`, and the answer is otherwise identical). Among them: an allowed origin gets exactly `{"country_code":"PT","country":"Portugal","city":"Lisbon"}`; another origin, a look-alike origin, `http://`, `null` and no origin get 403 with no CORS header; POST, PUT and HEAD get 405; other paths get 404; region, coordinates, postal code, ASN and time zone given in `cf` are not returned; an IP, user agent and referrer sent in headers appear nowhere in the answer; the city is capped at 60 characters with control characters removed; nothing is written to the console.
 
-Also run in Cloudflare's own runtime locally (`wrangler dev --local`, wrangler 4.173.1, no account): 200 with `{"country_code":"US","country":"United States","city":"Austin"}` (wrangler's placeholder `cf`), 403 for another origin, 405 for POST, 404 for `/x`, 204 for the preflight; `Intl.DisplayNames` works there. `wrangler deploy --dry-run` accepts the configuration (upload 2.54 KiB).
+Also run in Cloudflare's own runtime locally (`wrangler dev --local`, wrangler 4.173.1, no account): 200 with `{"country_code":"US","country":"United States","city":"Austin"}` (wrangler's placeholder `cf`), 403 for another origin, 405 for POST, 404 for `/x`, 204 for the preflight; `Intl.DisplayNames` works there. `wrangler deploy --dry-run` accepts both configurations (upload 2.59 KiB each).
 
 After deploy (not yet): the same four checks against the real hostname, then a read of the Worker's logs page, Logpush jobs and Analytics Engine datasets showing none, with the remaining metrics from "Logs we cannot switch off" named as such.
 

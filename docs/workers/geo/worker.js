@@ -22,10 +22,13 @@ export function plain(s, max = MAX_CITY) {
 }
 
 // Only these three fields; never region, latitude, longitude, postal code, the IP or anything from headers.
-export function place(cf) {
+// City is the most identifying field: it is returned only when INCLUDE_CITY is exactly "1" (cl-8.security, 12 Dec 2026);
+// any other value, or none, means city is "".
+export function place(cf, env = {}) {
   const raw = typeof cf?.country === 'string' ? cf.country : '';
   const code = /^[A-Z]{2}$/.test(raw) && raw !== 'XX' ? raw : '';
-  return { country_code: code, country: code ? countryName(code) : '', city: code ? plain(cf?.city) : '' };
+  const city = code && env.INCLUDE_CITY === '1' ? plain(cf?.city) : '';
+  return { country_code: code, country: code ? countryName(code) : '', city };
 }
 
 export function allowedOrigins(env) {
@@ -47,7 +50,7 @@ export default {
       if (!match) return reply(403, { error: 'origin not allowed' });
       const cors = { 'access-control-allow-origin': match };
       if (method === 'OPTIONS') return reply(204, null, { ...cors, 'access-control-allow-methods': 'GET, OPTIONS', 'access-control-max-age': '600' });
-      return reply(200, place(request.cf), cors);
+      return reply(200, place(request.cf, env), cors);
     } catch {
       return reply(500, { error: 'unavailable' });
     }

@@ -24,3 +24,5 @@ invocation_logs = false
 [vars]
 # Exact origins, never "*". Others are refused (403).
 ALLOWED_ORIGINS = '["https://promptugal.news","https://www.promptugal.news"]'
+# City only when exactly "1"; off until Dinis states a use (cl-8.security, 12 Dec 2026).
+INCLUDE_CITY = "0"
