@@ -1,0 +1,16 @@
+# cl8-broker-agent: public on its workers.dev address (production only). Deployed only by cl-8.cloudflare.conductor
+# with Dinis's yes. Holds no secret. A flood here spends the account's shared daily requests: accepted by Dinis
+# (12 Dec 2026), mitigation to follow (docs/broker/README.md section 13).
+name = "cl8-broker-agent"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+preview_urls = false
+
+[observability]
+enabled = true
+
+[[services]]
+binding = "CORE"
+service = "cl8-broker-core"
+entrypoint = "AgentDoor"

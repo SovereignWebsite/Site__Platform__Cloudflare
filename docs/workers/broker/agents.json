@@ -1,0 +1,12 @@
+{
+  "about": "Agents enrolled at the broker's agent door: public key (equal to the agent's site/keys/<name>.json ssh field), scopes and daily cap. Changed only by a signed commit that cl-8.security reviews before the next deploy. Public keys only: nothing secret here.",
+  "agents": {
+    "cl-8.cloudflare@dinis": {
+      "role": "cl-8.cloudflare.conductor",
+      "key_file": "site/keys/cl-8.cloudflare.json",
+      "ssh": "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBHr8Vb7jlgVYHhshnlC269HqbpW9ueHp+R5H3lVSsACbFmLhPmH4iyA2xpb06yxFN84N1wqyy4qYxWQhfl4LFdk=",
+      "scopes": ["cf:read"],
+      "cap_day": 200
+    }
+  }
+}

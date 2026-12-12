@@ -1,0 +1,20 @@
+# cl8-broker-core. Deployed only by cl-8.cloudflare.conductor, with Dinis's yes for that deploy, from a signed commit (RUNBOOK.md).
+# Secrets, set by Dinis himself and never written here: CF_API_TOKEN (read token: Zone Read, DNS Read, Workers Scripts Read),
+# ACCOUNT_ID, HANDLE_KEY (random, for zone handles).
+name = "cl8-broker-core"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = false
+preview_urls = false
+
+[observability]
+enabled = true
+
+# Daily caps per caller. The id is set at the first deploy (wrangler kv namespace create) and never committed.
+[[kv_namespaces]]
+binding = "USAGE"
+id = "SET_AT_DEPLOY"
+
+[vars]
+# Kill switch: "read" serves the read actions; anything else ("off") refuses every call. There is no write mode.
+BROKER_MODE = "read"

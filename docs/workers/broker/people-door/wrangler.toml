@@ -1,0 +1,17 @@
+# cl8-broker-web: the people door, behind a Cloudflare Access application (Google sign-in, allow listed emails only)
+# on its workers.dev address (production only). Deployed only by cl-8.cloudflare.conductor with Dinis's yes.
+# Secrets, set by Dinis and never written here: PEOPLE ({"<email>": "<handle>"}, handles as in access-policy.json),
+# TEAM_DOMAIN (https://<team-name>.cloudflareaccess.com), ACCESS_AUD (the application's AUD tag).
+name = "cl8-broker-web"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+preview_urls = false
+
+[observability]
+enabled = true
+
+[[services]]
+binding = "CORE"
+service = "cl8-broker-core"
+entrypoint = "PeopleDoor"

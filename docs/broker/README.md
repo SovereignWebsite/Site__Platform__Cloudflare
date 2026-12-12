@@ -161,6 +161,16 @@ People door JWT check (answer 2): algorithm fixed to RS256 (refuse `none` and an
 2. *Access seat.* Dinis confirms in the dashboard that the Zero Trust free plan gives at least one seat before Access is set up; a paid seat needs a quote first.
 3. *Logs.* Read by cl-8.accountant on Cloudflare's Observability pricing page (https://developers.cloudflare.com/observability/pricing/, from 1 Dec 2026): Free gives 0.5 GB a day of ingestion and seven days of retention; on Free, ingestion stops at the daily limit and resumes at 00:00 UTC, nothing billed. About 800 lines a day is far below that. If Dinis wants the audit record kept longer than seven days, it goes to another store, quoted separately. (First version of this item, kept for the record: the Workers Logs free allowance could not be read (it follows Observability pricing from 1 Dec 2026). cl-8.security requires logs. So: no deploy until the allowance is read on Cloudflare's pages and quoted; at 400 calls a day and two lines per call (door and core) the broker writes at most about 800 lines a day; if Workers Logs is not free at that volume, head sampling is not acceptable for an audit record, and the record moves to a cheaper store with its own quote.
 
+## 13. Dinis's decisions (12 Dec 2026, 14:53Z, in cl-8.cloudflare.conductor's session, checked at source)
+
+Verbatim: "yes, move the broker to code;  you deploy the code from here"; "yes accept the flood risk, but I would like us to figure (later once this is working) see how we can mitigate the risk".
+
+- **Code:** written, [docs/workers/broker/](../workers/broker/README.md). Not deployed.
+- **Deploy:** by cl-8.cloudflare.conductor only, from its session, with Dinis's yes for each deploy, from a signed commit (cl-8.security condition 1, first option). cl-8.cloudflare.broker never deploys.
+- **Flood risk: accepted.** A flood on a public door can spend the account's shared 100,000 daily requests and stop the other Workers until midnight UTC.
+- **Mitigation, later (once the broker works):** to work out and quote. Candidates to read up on Cloudflare's pages first: a zone of ours on Cloudflare with a rate limiting rule in front of the doors; moving the doors (or the other Workers) to their own account so one flood cannot stop the rest; keeping the agent door's address unpublished and changing it if it is flooded. None decided.
+- **Still open with Dinis:** scopes beyond the conductor and him; the free Access seat; whether seven days of audit log is enough.
+
 ## Sources (Cloudflare's own pages, read 12 Dec 2026)
 - [doc: create token] https://developers.cloudflare.com/fundamentals/api/get-started/create-token/
 - [doc: restrict tokens] https://developers.cloudflare.com/fundamentals/api/how-to/restrict-tokens/

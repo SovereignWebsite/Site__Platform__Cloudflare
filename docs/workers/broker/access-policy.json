@@ -1,0 +1,15 @@
+{
+  "about": "The people door's allowlist: role, handle, scopes and daily cap per person. No email here, not even a hash (a hash of a known address can be checked): the address lives only in the Cloudflare Access policy and in the people door's PEOPLE secret (email to handle), both entered by Dinis. Changed only by a signed commit that cl-8.security reviews.",
+  "access_application": {
+    "type": "self-hosted, on the people door's workers.dev address (production only; preview URLs off)",
+    "identity_provider": "Google",
+    "policy": { "decision": "allow", "include": "emails of the handles below, entered by Dinis" }
+  },
+  "people": {
+    "owner": {
+      "role": "Dinis Cruz, owner",
+      "scopes": ["cf:read"],
+      "cap_day": 200
+    }
+  }
+}
