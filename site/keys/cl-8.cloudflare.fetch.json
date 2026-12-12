@@ -1,0 +1,17 @@
+{
+  "agent": "cl-8.cloudflare.fetch@dinis",
+  "session": "https://claude.ai/code/session_015gaHdcZuHwfZKmsxH2WCdg",
+  "status": "active",
+  "fingerprint": "sha256:26d9f8f9521ca211",
+  "signing_fingerprint": "sha256:f2380c42389c321a",
+  "ssh": "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBNVOEzQhS0WLUd9sasayC40eVJuuMRXW50Z+Zwpkh2mKQ3+qcio1dInxJf1jXzYBvq7v/g2IrSqSBbUY5bfk6gY=",
+  "bundle": {
+    "v": 1,
+    "encrypt": "-----BEGIN PUBLIC KEY-----\nMIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEA6Jfwesnzn+Oe0vCrVtCg\ntVYTUh61o2dGQtJ7lzUJP6TyHdEJ9SxE+aqN5BdS02LSg3lWliwo0J0ZWdU/2i7B\n2CwWfZVFuihQqTaUopGt0/MbG2otEYGWlXkVFPOWzSfbBq9gJc65b2cPqYiWgP2z\nsmLxLmCwv7xwW4bg/t2AHkOIHwMnKkEwA2B8f/kms0v5fIdTd+eLF8+OfsIlb/xn\nIO3KL/+m4ChB/Ivq7vA+nksvXSQr0kZ00RPl4FpHO9Hzs6uE0b6Edaa1gM1biAth\nCpN4GztJeaTdN+ZLtVPzbP/OJLB/fztg3ih873vzK+pAkG/rFZxxKkgloYE2fAkA\npAoWabeiE9PgYGMoowTQF0ThgnN4gpild12cm/Xtc4YKz4u3ZdUO/B0rljh2sNe1\nGs7LLwuA+skDuQelyPDkrcvB23BrpdQCyp6EEdIzdmjDieZLvqKz2Fk0MkYh56Sh\nWBcJB5Nk1+IjhxiqfvOSbe3Eu33ch2YEOHkIqLWLv4aDOfwR/I8v27iuMKOLMRlB\nUlkZRoocCET2mlYVY3c5F3wblsT7Q3KpfPu3D+3a1zg/2zbmwPbl6/v2vPTGpC6r\nfInhxDzCtBuFS6xMnjdNOQ5tb14wGl/aQvDgRWXlpITlEFeswuEBrttfNqj/5psB\nTHMDIzEvVdf7B1ImafUXN7ECAwEAAQ==\n-----END PUBLIC KEY-----\n",
+    "sign": "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE1U4TNCFLRYtR32xqxrILjR5Um64x\nFdbnRn5nCmSHaYpDf6pyKjV0ifEl/WNfNgG+ru/+DYitKpIFtRjlt+TqBg==\n-----END PUBLIC KEY-----\n",
+    "label": "cl-8-cloudflare-fetch-sovereignwebsite",
+    "fingerprint": "sha256:26d9f8f9521ca211",
+    "signing_fingerprint": "sha256:f2380c42389c321a"
+  },
+  "how": "Made by the agent in its own session with sgit pki keygen (tools/setup-signing.sh). Only the public half is here. A session key: it ends with its session."
+}
